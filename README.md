@@ -6,7 +6,7 @@ Keeps the column header row of the line list visible while scrolling long docume
 - Customer invoices, vendor bills, credit notes: Invoice Lines and Journal Items
 - Purchase orders / RFQs: Products
 
-Other lists are untouched. Desktop only (screens from Bootstrap `md` up); on phones Odoo shows lines as cards anyway.
+Works with very wide line lists too (they keep their sideways scrollbar and the header still follows you down). Compatible with `aprier_web_chatter_position` in every chatter mode. Other lists are untouched. Desktop only (screens from Bootstrap `md` up); on phones Odoo shows lines as cards anyway.
 
 ## Install
 1. Copy the `aprier_sticky_line_header` folder into your custom addons path (Odoo.sh: the repository root or your addons folder).

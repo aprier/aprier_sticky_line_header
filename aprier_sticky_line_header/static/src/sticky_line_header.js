@@ -15,9 +15,21 @@ export const STICKY_LINE_HEADER_MODELS = {
 };
 
 export const STICKY_LINE_HEADER_CLASS = "o_sticky_line_header";
-// Set while the table fits the width of the list: only then can the list drop
-// its own horizontal scrolling, which is what lets the header stick.
+// Set while the table fits the width of the list. Then the list can drop its
+// own horizontal scrolling and the header sticks with pure CSS (smoothest).
 export const STICKY_LINE_HEADER_ACTIVE_CLASS = "o_sticky_line_header_active";
+
+function getScrollParent(el) {
+    let node = el && el.parentElement;
+    while (node && node !== document.body) {
+        const overflowY = getComputedStyle(node).overflowY;
+        if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+            return node;
+        }
+        node = node.parentElement;
+    }
+    return null;
+}
 
 patch(ListRenderer.prototype, {
     setup() {
@@ -31,19 +43,55 @@ patch(ListRenderer.prototype, {
                 if (!root) {
                     return;
                 }
-                const update = () => {
-                    const table = root.querySelector(":scope > .o_list_table");
-                    const fits = !table || table.offsetWidth <= root.clientWidth + 1;
+                let frame = null;
+                const getTable = () => root.querySelector(":scope > .o_list_table");
+                const getThead = () => root.querySelector(":scope > .o_list_table > thead");
+
+                // Wide tables keep their horizontal scrollbar, which stops CSS
+                // sticky from working. For those, move the header down with a
+                // transform so it follows the form's vertical scroll.
+                const positionHeader = () => {
+                    frame = null;
+                    const table = getTable();
+                    const thead = getThead();
+                    if (!table || !thead) {
+                        return;
+                    }
+                    const fits = table.offsetWidth <= root.clientWidth + 1;
                     root.classList.toggle(STICKY_LINE_HEADER_ACTIVE_CLASS, fits);
+                    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+                    const scroller = !fits && isDesktop && getScrollParent(root);
+                    let offset = 0;
+                    if (scroller) {
+                        const viewTop = scroller.getBoundingClientRect().top;
+                        const tableTop = table.getBoundingClientRect().top;
+                        const maxOffset = table.offsetHeight - thead.offsetHeight;
+                        offset = Math.max(0, Math.min(viewTop - tableTop, maxOffset));
+                    }
+                    thead.style.transform = offset > 0 ? `translateY(${offset}px)` : "";
+                    thead.classList.toggle("o_sticky_line_header_moved", offset > 0);
                 };
-                const observer = new ResizeObserver(update);
+                const schedule = () => {
+                    if (frame === null) {
+                        frame = requestAnimationFrame(positionHeader);
+                    }
+                };
+
+                const observer = new ResizeObserver(schedule);
                 observer.observe(root);
-                const table = root.querySelector(":scope > .o_list_table");
+                const table = getTable();
                 if (table) {
                     observer.observe(table);
                 }
-                update();
-                return () => observer.disconnect();
+                document.addEventListener("scroll", schedule, { capture: true, passive: true });
+                positionHeader();
+                return () => {
+                    observer.disconnect();
+                    document.removeEventListener("scroll", schedule, { capture: true });
+                    if (frame !== null) {
+                        cancelAnimationFrame(frame);
+                    }
+                };
             },
             () => [this.rootRef.el]
         );

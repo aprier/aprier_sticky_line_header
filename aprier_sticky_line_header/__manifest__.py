@@ -13,7 +13,7 @@ Only these line lists are affected. All other lists keep standard Odoo behaviour
 No dependency on sale, account or purchase: documents of apps that are not
 installed are simply ignored.
 """,
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "category": "Hidden/Tools",
     "license": "LGPL-3",
     "author": "Proteini.si",

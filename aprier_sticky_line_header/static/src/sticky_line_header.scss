@@ -3,14 +3,35 @@
 // Odoo already declares `thead { position: sticky; top: 0 }` on list views,
 // but inside a form the list is wrapped in `.table-responsive`, which has
 // `overflow-x: auto`. That turns the wrapper into its own scroll container, so
-// the header "sticks" to a box that never scrolls. Removing the overflow on
-// the flagged lists lets the header stick to the form's scrolling area instead.
+// the header "sticks" to a box that never scrolls.
+//
+// Two modes, picked by the JS:
+// - `_active`: the table fits its width. The wrapper's overflow is removed and
+//   the header sticks with CSS to the form's scrolling area. !important wins
+//   over layout modules such as aprier_web_chatter_position, which force
+//   `overflow-x: auto` on lines.
+// - otherwise (table wider than the sheet): the wrapper keeps its horizontal
+//   scrollbar and the JS moves the header down with a transform.
 
 @include media-breakpoint-up(md) {
-    // `_active` is set by the JS only while the table fits the list's width:
-    // a list wider than the sheet keeps its horizontal scrollbar (and then the
-    // header does not stick). !important wins over layout modules such as
-    // aprier_web_chatter_position, which force `overflow-x: auto` on lines.
+    .o_form_view .o_list_renderer.o_sticky_line_header {
+        > .o_list_table > thead {
+            z-index: 3; // above row handles, many2one dropdown buttons, badges
+            background-color: var(--ListRenderer-thead-bg-color, #{$o-view-background-color});
+            will-change: transform;
+
+            > tr > th {
+                background-color: var(--ListRenderer-thead-bg-color, #{$o-view-background-color});
+            }
+        }
+
+        > .o_list_table > thead.o_sticky_line_header_moved > tr > th {
+            // border-collapse removes the cell border once the header
+            // detaches; draw it with a shadow so it stays visible.
+            box-shadow: inset 0 -1px 0 $border-color;
+        }
+    }
+
     .o_form_view .o_list_renderer.o_sticky_line_header.o_sticky_line_header_active {
         overflow: visible !important;
         height: auto;
@@ -18,13 +39,8 @@
         > .o_list_table > thead {
             position: sticky;
             top: 0;
-            z-index: 3; // above row handles, many2one dropdown buttons, badges
-            background-color: var(--ListRenderer-thead-bg-color, #{$o-view-background-color});
 
             > tr > th {
-                background-color: var(--ListRenderer-thead-bg-color, #{$o-view-background-color});
-                // border-collapse removes the cell border once the header
-                // detaches; draw it with a shadow so it stays visible.
                 box-shadow: inset 0 -1px 0 $border-color;
             }
         }
