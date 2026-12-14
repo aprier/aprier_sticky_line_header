@@ -37,12 +37,17 @@ patch(ListRenderer.prototype, {
         if (!(this.isX2Many && this._isStickyLineHeaderList())) {
             return;
         }
-        this.uniqueRendererClass = `${this.uniqueRendererClass} ${STICKY_LINE_HEADER_CLASS}`;
         useEffect(
             (root) => {
                 if (!root) {
                     return;
                 }
+                // Add the class on the element, not to `uniqueRendererClass`:
+                // core uses that value as a CSS selector (the optional columns
+                // dropdown is portalled into `.${uniqueRendererClass}`), and an
+                // extra word there makes the selector match nothing, which
+                // crashes with "invalid portal target".
+                root.classList.add(STICKY_LINE_HEADER_CLASS);
                 let frame = null;
                 const getTable = () => root.querySelector(":scope > .o_list_table");
                 const getThead = () => root.querySelector(":scope > .o_list_table > thead");
